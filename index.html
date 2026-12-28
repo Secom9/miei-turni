@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>I miei turni</title>
+<meta name="claude:search" content="App per i turni di lavoro in italiano. Si carica il file dei turni (PDF, Excel, CSV, Word, testo o calendario), si controlla cosa è stato letto e si vedono il turno di oggi, il calendario mensile a colori, le ferie, i permessi, la malattia, i cambi turno e un diario giornaliero. Se la sequenza si ripete, prevede i turni dei mesi successivi. Schermata colorata come il cielo dell'ora del turno. Calendario turni, shift planner, agenda di lavoro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turni">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#15161a;--soft:#5d606b;--line:#dfe1e6;--field:#f1f2f4;--act:#15161a;--acti:#fff;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101114;--ink:#f4f4f6;--soft:#a6a9b4;--line:#2c2e35;--field:#1d1f24;--act:#f4f4f6;--acti:#15161a;--bad:#ff9c94}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#15161a;--soft:#5d606b;--line:#dfe1e6;--field:#f1f2f4;--act:#15161a;--acti:#fff;--bad:#b3261e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101114;--ink:#f4f4f6;--soft:#a6a9b4;--line:#2c2e35;--field:#1d1f24;--act:#f4f4f6;--acti:#15161a;--bad:#ff9c94}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:auto}section>.in,.in{padding:0 18px}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}h2{font-size:19px;line-height:1.2;font-weight:800;margin:30px 0 12px}
+p{margin:0 0 12px}.soft{color:var(--soft)}small{font-size:14px;color:var(--soft)}
+button{font:inherit;font-weight:600;color:inherit;background:var(--field);border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer}
+button.go{background:var(--act);color:var(--acti)}button.bad{color:var(--bad)}button.txt{background:none;text-decoration:underline;padding-inline:0}
+:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:12px;padding:11px 13px;width:100%;min-height:46px}
+textarea{resize:vertical;min-height:96px;display:block}label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 130px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:calc(20px + env(safe-area-inset-top,0px));margin-bottom:16px}
+.ic{width:46px;padding:0;flex:none;font-size:22px;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#hero{position:relative;overflow:hidden;min-height:370px;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 22px;display:flex;flex-direction:column}
+#hero svg{position:absolute;inset:0;width:100%;height:100%}#hero>div{position:relative}
+#hero h1{font-size:clamp(44px,14vw,68px);margin-top:16px}#hTime{font-size:24px;font-weight:600;margin-top:6px}
+#hState{font-weight:600;margin-top:4px}#hBot{margin-top:auto;padding-top:90px;font-weight:600}
+@media(min-width:640px){#hero{border-radius:0 0 26px 26px}}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#week button{padding:9px 0 10px;display:grid;gap:3px;justify-items:center;font-size:14px;line-height:1.15}
+#week b{font-size:20px;font-weight:800}#week span{font-size:13px}
+.item{display:block;width:100%;text-align:start;background:none;border-radius:0;border-top:1px solid var(--line);padding:13px 0;font-weight:400}
+.item b{font-weight:600}.item p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#demo{background:#ffd84d;color:#15161a;padding:10px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600;font-size:15px}
+#demo button{background:#15161a;color:#fff;flex:none}
+</style>
+<div id="demo" hidden><span>Turni di esempio, non sono i tuoi</span><button id="demoOff">Togli</button></div>
+
+<section id="v-oggi">
+  <div id="hero"><div id="hArt" style="position:absolute;inset:0"></div>
+    <div id="hDate" style="font-weight:600"></div><div><h1 id="hName">I miei turni</h1><div id="hTime"></div><div id="hState"></div></div><div id="hBot"></div></div>
+  <div class="in" id="start" hidden>
+    <h2>Carica i tuoi turni</h2>
+    <p>L'app legge date e turni, te li fa controllare e poi li salva su questo telefono.</p>
+    <div class="row"><button class="go" data-pdf>Scegli il file</button><button data-paste>Incolla il testo</button></div><p style="margin-top:12px"><small>Vanno bene PDF, Excel, CSV, Word, testo e calendario (.ics).</small></p><div class="row"><button id="demoOn">Prova con un esempio</button></div>
+    <p style="margin-top:12px"><small>Puoi anche inserirli a mano: apri il Mese e tocca un giorno.</small></p>
+  </div>
+  <div class="in" id="oggiIn">
+    <h2>Prossimi 7 giorni</h2><div id="week"></div>
+    <h2><label for="dToday" style="all:unset">Cosa hai fatto oggi?</label></h2>
+    <textarea id="dToday" placeholder="Scrivi qui. Si salva da solo."></textarea>
+    <div id="memo"></div>
+  </div>
+</section>
+
+<style>
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#grid i{font-style:normal;text-align:center;font-size:14px;color:var(--soft);padding-bottom:3px}
+#grid button{position:relative;padding:6px 2px;min-height:66px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;line-height:1.1}
+#grid b{font-size:18px;font-weight:800}#grid span{font-size:13px;letter-spacing:-.03em;max-width:100%;overflow:hidden;white-space:nowrap}
+#grid .now{outline:3px solid var(--ink);outline-offset:2px}
+#grid .dot::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:9px;background:currentColor}
+#sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 18px}#sum div{display:flex;align-items:center;gap:9px;font-size:15px}
+.sw{width:18px;height:18px;border-radius:6px;flex:none}#sum b{margin-inline-start:auto}
+</style>
+<section id="v-mese" hidden><div class="in">
+  <div class="top"><h1 id="mName"></h1><div style="display:flex;gap:6px"><button class="ic" id="mPrev" aria-label="Mese precedente">‹</button><button id="mNow">Oggi</button><button class="ic" id="mNext" aria-label="Mese successivo">›</button></div></div>
+  <div id="grid"></div><p style="margin-top:12px"><small>Tocca un giorno per cambiare turno, segnare un'assenza o scrivere. Il puntino indica una nota o una pagina di diario.</small></p><p id="mFc" hidden><small>I giorni con il solo bordo colorato sono previsti dalla sequenza: controllali quando esce il file ufficiale.</small></p>
+  <h2>Riepilogo del mese</h2><div id="sum"></div><button id="toCol" style="margin-top:16px">Cambia i colori</button>
+</div></section>
+
+<section id="v-diario" hidden><div class="in">
+  <div class="top"><h1>Diario</h1><button class="go" id="dNew">Scrivi oggi</button></div>
+  <input type="search" id="dFind" placeholder="Cerca nel diario e nelle note" aria-label="Cerca nel diario e nelle note">
+  <div id="dList" style="margin-top:16px"></div>
+</div></section>
+
+<style>
+#abs{display:grid;gap:18px}#abs .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#abs strong{font-size:34px;line-height:1;font-weight:800}
+.bar{height:12px;border-radius:9px;background:var(--field);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%}
+.run{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}.run>div{flex:1}
+</style>
+<section id="v-assenze" hidden><div class="in">
+  <div class="top"><h1>Assenze</h1><div style="display:flex;gap:6px;align-items:center"><button class="ic" id="yPrev" aria-label="Anno precedente">‹</button><b id="yName"></b><button class="ic" id="yNext" aria-label="Anno successivo">›</button></div></div>
+  <div id="abs"></div>
+  <h2>Aggiungi un'assenza</h2>
+  <form id="aForm">
+    <select id="aKind" aria-label="Tipo di assenza"><option value="ferie">Ferie</option><option value="permesso">Permesso</option><option value="malattia">Malattia</option></select>
+    <div class="row"><div><label for="aFrom">Dal</label><input type="date" id="aFrom" required></div><div id="aToBox"><label for="aTo">Al</label><input type="date" id="aTo"></div><div id="aHBox" hidden><label for="aH">Ore</label><input type="number" id="aH" min="0.5" max="24" step="0.5" value="6" inputmode="decimal"></div></div>
+    <label id="aSkipBox" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="aSkip" checked style="width:22px;min-height:22px;flex:none">Non contare i giorni di riposo</label>
+    <button class="go" style="width:100%;margin-top:8px">Aggiungi</button>
+  </form>
+  <h2>Assenze dell'anno</h2><div id="aList"></div>
+  <h2>Giorni e ore a disposizione</h2>
+  <div class="row"><div><label for="maxF">Ferie, giorni</label><input type="number" id="maxF" min="0" inputmode="decimal" placeholder="Es. 26"></div><div><label for="maxP">Permessi, ore</label><input type="number" id="maxP" min="0" inputmode="decimal" placeholder="Es. 32"></div></div>
+  <p style="margin-top:8px"><small>Prendili dalla busta paga. Valgono per l'anno mostrato in alto.</small></p>
+</div></section>
+
+<style>
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:52px;cursor:pointer;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary small{margin-inline-start:auto;font-weight:400}
+details>div{padding-bottom:16px}input[type=color]{padding:5px}
+</style>
+<section id="v-altro" hidden><div class="in">
+  <div class="top"><h1>Impostazioni</h1></div>
+  <div class="row"><button class="go" data-pdf>Carica un file</button><button data-paste>Incolla il testo</button></div>
+  <p style="margin-top:10px"><small>Vanno bene PDF, Excel, CSV, Word, testo e calendario (.ics). Le modifiche a mano, le note, il diario e le assenze non vengono toccati.</small></p>
+  <h2>Turni previsti</h2><label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="fcOn" style="width:22px;min-height:22px;flex:none">Mostra i turni previsti dalla sequenza</label><p id="fcT" class="soft" style="font-size:15px"></p>
+  <h2>Colori</h2><p class="soft" style="font-size:15px">Tocca un turno per cambiargli colore.</p><div class="chips" id="cols"></div><button id="colR" class="txt" style="margin-top:6px">Rimetti i colori iniziali</button>
+  <h2>Nomi, orari e sigle</h2><div id="types"></div><button id="tAdd" style="margin-top:12px">Aggiungi un tipo di turno</button>
+  <h2>Copia di sicurezza</h2>
+  <p>I dati stanno solo su questo dispositivo. Salva una copia ogni tanto e prima di cambiare telefono.</p>
+  <div class="row"><button id="bSave">Salva copia</button><button id="bCopy">Copia come testo</button><button id="bLoad">Ripristina</button></div>
+  <div id="bBox" hidden><label for="bText">Incolla qui il testo della copia, oppure scegli il file</label><textarea id="bText"></textarea><div class="row" style="margin-top:10px"><button class="go" id="bPaste">Ripristina dal testo</button><button id="bFile">Scegli il file</button></div><p style="margin-top:10px"><small>Funziona anche con il file turni-backup.json esportato dalla vecchia app.</small></p></div>
+  <h2>Ricominciare da capo</h2><button class="bad" id="wipe">Cancella tutti i dati</button>
+</div></section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;z-index:5}
+nav button{background:none;flex:0 1 120px;padding:5px 0;font-size:13px;display:grid;justify-items:center;gap:2px;color:var(--soft)}nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--ink)}nav [aria-current=page] svg{stroke-width:2.8}
+dialog{color:var(--ink);background:var(--bg);border:0;padding:0 18px calc(22px + env(safe-area-inset-bottom,0px));width:100%;max-width:640px;max-height:90dvh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow-y:auto}dialog::backdrop{background:#0009}
+dialog header{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 0 10px;z-index:2}dialog h2{margin:0;font-size:23px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.chips button{line-height:1.2;padding:8px 6px;font-size:15px}.chips [aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--ink)}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--act);color:var(--acti);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);z-index:9;font-size:15px;min-height:48px}
+#toast button{background:none;text-decoration:underline;color:inherit;flex:none;padding:8px}
+.pv{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:13px;text-align:center}.pv span{border-radius:7px;padding:5px 0;line-height:1.2}
+.warn{background:#ffd84d;color:#15161a;border-radius:12px;padding:12px 14px;margin:12px 0}
+</style>
+<nav id="nav" aria-label="Sezioni"></nav>
+<dialog id="day" aria-labelledby="dayT"><header><h2 id="dayT"></h2><button data-close>Fatto</button></header><div id="dayB"></div></dialog>
+<style>
+#pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}#pal button{height:52px;border-radius:14px;font-size:20px;padding:0}#pal [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#colP{border-radius:14px;padding:16px;font-weight:800;font-size:22px;margin-bottom:16px}
+</style>
+<dialog id="colD" aria-labelledby="colT"><header><h2 id="colT">Colore</h2><button data-close>Fatto</button></header><div id="colP"></div><div id="pal"></div><label for="colX">Un altro colore</label><input type="color" id="colX"></dialog>
+<dialog id="imp" aria-labelledby="impT"><header><h2 id="impT">Controlla i turni</h2><button data-close>Annulla</button></header><div id="impB"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="fPdf" hidden><input type="file" id="fJson" accept=".json,application/json,text/plain" hidden>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DW=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],DL=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'],MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const long=s=>{const d=day(s);return `${DL[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()].toLowerCase()}`},short=s=>{const d=day(s);return `${d.getDate()} ${MN[d.getMonth()].slice(0,3).toLowerCase()}`};
+
+// Tipi di turno: "codes" sono le sigle usate nel PDF
+const TYPES=()=>[
+ {id:'t1',name:'Notte',tag:'Notte',codes:'1, T1',from:'01:00',to:'07:00',col:'#2b3070'},
+ {id:'t2',name:'Mattina',tag:'Matt.',codes:'2, T2',from:'07:00',to:'13:00',col:'#ffd23f'},
+ {id:'t3',name:'Pomeriggio',tag:'Pom.',codes:'3, T3',from:'13:00',to:'19:00',col:'#ff8f4a'},
+ {id:'t4',name:'Sera',tag:'Sera',codes:'4, T4',from:'19:00',to:'01:00',col:'#8a2f68'},
+ {id:'tf',name:'Flessibile',tag:'Fless.',codes:'F, FL, FLEX, REP',from:'',to:'',col:'#2fb8a6'},
+ {id:'tr',name:'Riposo',tag:'Riposo',codes:'R, RIP, RIPOSO',from:'',to:'',col:'#c9ccd4',rest:1},
+ {id:'tnl',name:'Non lavoro',tag:'NL',codes:'NL',from:'',to:'',col:'#a9d3f2',rest:1}];
+const ABS={ferie:{name:'Ferie',tag:'Ferie',col:'#f4587a'},permesso:{name:'Permesso',tag:'Perm.',col:'#3d7bff'},malattia:{name:'Malattia',tag:'Malat.',col:'#6b7280'}};
+const ABS0=Object.fromEntries(Object.entries(ABS).map(([k,a])=>[k,a.col]));
+const fresh=()=>({v:1,shifts:{},days:{},types:TYPES(),max:{}});
+const KEY='turni2';let S=fresh(),mem=false;
+try{const r=localStorage.getItem(KEY);if(r)S={...fresh(),...JSON.parse(r)};else{ // recupera i dati della vecchia app, se è sullo stesso indirizzo
+  const o=JSON.parse(localStorage.getItem('overrides')||'{}'),p=JSON.parse(localStorage.getItem('pdfSchedule')||'{}');if(Object.keys(o).length+Object.keys(p).length)fromOld({pdf:p,overrides:o})}}catch(e){mem=true}
+function fromOld(o){S.shifts={...S.shifts,...o.base,...o.pdf};for(const k in o.overrides||{})(S.days[k]??={}).t=o.overrides[k]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!mem){mem=true;toast('Attenzione: questo browser non salva i dati')}}}
+// modifica annullabile
+function edit(msg,fn){const old=JSON.stringify(S);fn();save();draw();toast(msg,()=>{S=JSON.parse(old);save();draw()})}
+let tt;function toast(m,undo){const b=$('toast');b.textContent='';const s=document.createElement('span');s.textContent=m;s.style.paddingRight=undo?0:'8px';b.append(s);if(undo){const u=document.createElement('button');u.textContent='Annulla';u.onclick=()=>{b.hidden=true;undo()};b.append(u)}const dl=document.querySelector('dialog[open]');(dl||document.body).append(b);b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,undo?6000:3500)}
+
+const type=id=>S.types.find(t=>t.id===id),D=s=>S.days[s]||{},put=(s,o)=>{const x={...D(s),...o};for(const k in x)if(x[k]===''||x[k]==null)delete x[k];if(Object.keys(x).length)S.days[s]=x;else delete S.days[s]};
+// Previsione: cerca ogni quanti giorni si ripete l'alternanza lavoro/riposo, poi la prolunga di due anni
+let FC={},fcP=0,fcEnd='',fcSig;
+function forecast(){const sig=JSON.stringify([S.shifts,S.types.map(t=>[t.id,t.rest])]);if(sig===fcSig)return;fcSig=sig;FC={};fcP=0;
+ const all=Object.keys(S.shifts).sort();if(!all.length)return;const end=all.at(-1),seq=[];for(let d=day(end);S.shifts[iso(d)];d=plus(d,-1))seq.unshift(S.shifts[iso(d)]);
+ const n=seq.length,rest=id=>type(id)?.rest,w=seq.map(x=>rest(x)?'-':x),a=plus(day(end),1-n);
+ for(let q=14;q<=n-60&&!fcP;q++){let i=q;while(i<n&&w[i]===w[i-q])i++;if(i===n)fcP=q}
+ if(!fcP)return;fcEnd=end;const N=n+730,lab=seq.slice();for(let i=n;i<N;i++){w[i]=w[i-fcP];lab[i]=w[i]==='-'?lab[i-fcP]:w[i]}
+ // Riposi: un solo R per settimana lunedì-domenica, di norma l'ultimo; gli altri sono NL
+ const wd=i=>(plus(a,i).getDay()+6)%7,rule=(from,keep)=>{const o={};for(let i=-wd(0);i<N;i+=7){const v=[];for(let j=Math.max(0,i);j<Math.min(N,i+7);j++)if(w[j]==='-')v.push(j);if(!v.length)continue;let k=v.at(-1);if(v.length>1&&wd(k)===6&&w[k+1]==='-')k=v.at(-2);if(keep){const h=v.find(j=>j<n&&seq[j]==='tr');if(h!=null)k=h}for(const j of v)if(j>=from)o[j]=j===k?'tr':'tnl'}return o};
+ const t=rule(0),ix=Object.keys(t).filter(i=>i<n);if(seq.includes('tr')&&seq.includes('tnl')&&ix.filter(i=>t[i]===seq[i]).length>=ix.length*.9)Object.assign(lab,rule(n,1));
+ for(let i=n;i<N;i++)FC[iso(plus(a,i))]=lab[i]}
+const isFc=s=>S.fc!==0&&!type(D(s).t)&&!type(S.shifts[s])&&!!type(FC[s]);
+const shift=s=>type(D(s).t)||type(S.shifts[s])||(S.fc!==0&&type(FC[s]))||undefined;
+const off=s=>{const a=D(s).abs;return a==='ferie'||a==='malattia'?ABS[a]:null},look=s=>off(s)||shift(s);
+const ink=c=>{const n=parseInt(c.slice(1),16);return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>140?'#15161a':'#fff'};
+const paint=(t,f)=>!t?'':f?`background:var(--bg);box-shadow:inset 0 0 0 3px ${t.col}`:`background:${t.col};color:${ink(t.col)}`;
+const mins=h=>{const [a,b]=h.split(':').map(Number);return a*60+b},hours=t=>t&&t.from&&t.to?((mins(t.to)-mins(t.from)+1440)%1440||1440)/60:0;
+function slot(s){const t=shift(s);if(!t||off(s)||!hours(t))return;const d=day(s),m=mins(t.from),a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m);return{s,t,a,b:new Date(a.getTime()+hours(t)*36e5)}}
+const span=ms=>{const m=Math.max(1,Math.round(ms/6e4)),h=Math.floor(m/60);return h>=48?`${Math.round(h/24)} giorni`:h?`${h} h${m%60?` ${m%60} min`:''}`:`${m} min`};
+const num=n=>String(Math.round(n*10)/10).replace('.',',');
+
+/* ---------- Oggi ---------- */
+function art(t){const c=t?t.col:'#bfe0f5',id=t?.id,night=id==='t1'||id==='t4'||t&&ink(c)==='#fff',rest=!t||t.rest;
+ const y=id==='t2'?120:id==='t3'?175:id==='t4'?90:105;
+ const stars=night?[[60,150],[130,205],[205,60],[250,175],[330,190],[368,60],[180,130],[300,40]].map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="${i%3?1.6:2.6}" fill="#fff" opacity=".8"/>`).join(''):'';
+ const sun=night?`<circle cx="312" cy="${y}" r="46" fill="${ink(c)==='#fff'?'#fff3cf':'#fff'}"/><circle cx="292" cy="${y-12}" r="42" fill="${c}"/>`:`<circle cx="312" cy="${y}" r="74" fill="#fff" opacity=".25"/><circle cx="312" cy="${y}" r="50" fill="${id==='t2'?'#ff8a1f':'#fff6d8'}"/>`;
+ const h=(d,o)=>`<path d="${d}" fill="#000" opacity="${o}"/>`;
+ return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><rect width="400" height="400" fill="${c}"/>${stars}${sun}${rest?`<path d="M40 235q8-24 34-20 16-26 44-10 26-6 30 18 18 4 14 12z" fill="#fff" opacity=".75"/>`:''}${h('M0 290Q80 235 170 280T400 250V400H0Z',.1)}${h('M0 335Q120 285 230 325T400 310V400H0Z',.13)}</svg>`}
+function drawOggi(){
+ const now=new Date(),t0=iso(now),prev=slot(iso(plus(now,-1)));let s=t0,x=slot(t0);
+ if(prev&&now<prev.b){s=prev.s;x=prev}
+ const has=Object.keys(S.shifts).length||Object.keys(S.days).length,t=look(s),a=D(s);
+ $('start').hidden=Object.keys(S.shifts).length>0;$('demoOn').hidden=!!has;$('oggiIn').hidden=!has;$('demo').hidden=!S.demo;
+ $('hArt').innerHTML=art(t);$('hero').style.color=t?ink(t.col):'#15161a';
+ $('hDate').textContent=long(t0);$('hName').textContent=t?t.name:has?'Nessun turno':'I miei turni';
+ $('hTime').textContent=x?`${x.t.from} – ${x.t.to}`:'';
+ $('hState').textContent=x?(now<x.a?`Inizia tra ${span(x.a-now)}`:now<x.b?`In corso, finisce tra ${span(x.b-now)}`:'Finito'):'';
+ if(t&&!t.rest&&!off(s)){let b=1,e=1;const same=i=>{const k=iso(plus(day(s),i));return !off(k)&&shift(k)===t};while(b<15&&same(-b))b++;while(e<15&&same(e))e++;if(b+e>2)$('hState').textContent+=`${x?' · ':''}giorno ${b} di ${b+e-1}`}
+ if(a.abs==='permesso')$('hState').textContent+=` · permesso di ${num(a.h||0)} h`;
+ let nx;for(let i=0;i<120&&!nx;i++){const q=slot(iso(plus(now,i)));if(q&&q.a>now&&q.s!==s)nx=q}
+ $('hBot').textContent=nx?`Prossimo turno: ${nx.t.name}, ${long(nx.s).toLowerCase()} alle ${nx.t.from}`:'';
+ $('week').innerHTML=[1,2,3,4,5,6,7].map(i=>{const k=iso(plus(now,i)),d=day(k),t=look(k);return `<button data-day="${k}" style="${paint(t,isFc(k)&&!off(k))}" aria-label="${esc(long(k))}, ${esc(t?.name||'nessun turno')}">${DW[d.getDay()]}<b>${d.getDate()}</b><span>${esc(t?.tag||'–')}</span></button>`}).join('');
+ if(document.activeElement!==$('dToday'))$('dToday').value=D(t0).diary||'';$('dToday').dataset.k=t0;
+ const m=[];for(let i=0;i<14;i++){const k=iso(plus(now,i)),d=D(k);if(d.note||d.swap)m.push(`<button class="item" data-day="${k}"><b>${i?esc(long(k)):'Oggi'}</b><p>${d.swap?`Cambio con ${esc(d.swap)}${d.note?'\n':''}`:''}${esc(d.note)}</p></button>`)}
+ $('memo').innerHTML=m.length?`<h2>Note in arrivo</h2>${m.join('')}`:'';
+}
+/* ---------- Mese ---------- */
+let mo=new Date();mo=new Date(mo.getFullYear(),mo.getMonth(),1);
+function drawMese(){const y=mo.getFullYear(),m=mo.getMonth(),n=new Date(y,m+1,0).getDate(),lead=(mo.getDay()+6)%7,t0=iso(new Date()),cnt={};let hrs=0;
+ $('mName').innerHTML=`${MN[m]}<br><span class="soft" style="font-size:20px;font-weight:600">${y}</span>`;
+ let h=['L','M','M','G','V','S','D'].map(x=>`<i>${x}</i>`).join('')+'<div></div>'.repeat(lead);
+ for(let i=1;i<=n;i++){const k=iso(new Date(y,m,i)),t=look(k),d=D(k),nm=t?.name||'Senza turno';cnt[nm]=(cnt[nm]||0)+1;
+  if(!off(k))hrs+=Math.max(0,hours(shift(k))-(d.abs==='permesso'?+d.h||0:0));
+  h+=`<button data-day="${k}" class="${k===t0?'now ':''}${d.note||d.diary||d.swap?'dot':''}" style="${paint(t,isFc(k)&&!off(k))}" aria-label="${i} ${MN[m]}, ${esc(nm)}${isFc(k)?', previsto':''}"><b>${i}</b><span>${esc(d.abs==='permesso'?'Perm.':t?.tag||'')}</span></button>`}
+ $('grid').innerHTML=h;$('mFc').hidden=!Array.from({length:n},(_,i)=>iso(new Date(y,m,i+1))).some(isFc);
+ $('sum').innerHTML=[...S.types,...Object.values(ABS)].filter(t=>cnt[t.name]).map(t=>`<div><span class="sw" style="background:${t.col}"></span>${esc(t.name)}<b>${cnt[t.name]}</b></div>`).join('')+(cnt['Senza turno']?`<div><span class="sw" style="background:var(--field)"></span>Senza turno<b>${cnt['Senza turno']}</b></div>`:'')+(hrs?`<div>Ore in turno<b>${num(hrs)}</b></div>`:'')}
+/* ---------- Giorno ---------- */
+let cur;function openDay(k){cur=k;drawDay();if(!$('day').open)$('day').showModal();$('day').scrollTop=0}
+function drawDay(){const d=D(cur),sh=shift(cur),orig=type(S.shifts[cur]);$('dayT').textContent=long(cur);
+ $('dayB').innerHTML=`${isFc(cur)?'<div class="warn">Turno previsto dalla sequenza, non ancora confermato da un file.</div>':''}<label>Turno</label><div class="chips">${S.types.map(t=>`<button data-t="${esc(t.id)}" aria-pressed="${sh?.id===t.id}" style="${paint(t)}">${esc(t.name)}</button>`).join('')}</div>
+ ${d.t?`<p style="margin:10px 0 0"><small>Modificato a mano. ${orig?`Nel file: ${esc(orig.name)}.`:''}</small> <button class="txt" id="xOrig">${orig?'Rimetti quello del file':'Togli il turno'}</button></p>`:''}
+ <label for="xSwap">Cambio turno con</label><input id="xSwap" placeholder="Nome del collega" value="${esc(d.swap)}">
+ <label>Assenza</label><div class="chips"><button data-a="" aria-pressed="${!d.abs}">Nessuna</button>${Object.entries(ABS).map(([k,t])=>`<button data-a="${k}" aria-pressed="${d.abs===k}" style="${paint(t)}">${t.name}</button>`).join('')}</div>
+ ${d.abs==='permesso'?`<label for="xH">Ore di permesso</label><input type="number" id="xH" min="0.5" max="24" step="0.5" inputmode="decimal" value="${esc(d.h)}">`:''}
+ <label for="xNote">Nota o promemoria</label><textarea id="xNote" style="min-height:70px" placeholder="Es. portare il badge nuovo">${esc(d.note)}</textarea>
+ <label for="xDiary">Cosa hai fatto</label><textarea id="xDiary" style="min-height:130px" placeholder="Com'è andata la giornata">${esc(d.diary)}</textarea><p style="margin-top:8px"><small>Si salva da solo mentre scrivi.</small></p>`}
+$('dayB').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='xOrig')put(cur,{t:null});else if(b.dataset.t)put(cur,{t:b.dataset.t===S.shifts[cur]?null:b.dataset.t});else if('a'in b.dataset)put(cur,{abs:b.dataset.a,h:b.dataset.a==='permesso'?(D(cur).h||hours(shift(cur))||6):null});else return;
+ save();const y=$('day').scrollTop;drawDay();$('day').scrollTop=y;draw()};
+$('dayB').oninput=e=>{const f={xSwap:'swap',xNote:'note',xDiary:'diary',xH:'h'}[e.target.id];if(f){put(cur,{[f]:f==='h'?+e.target.value||null:e.target.value});save()}};
+$('day').onclose=()=>draw();
+$('dToday').oninput=e=>{put(e.target.dataset.k,{diary:e.target.value});save()};
+/* ---------- Diario ---------- */
+function drawDiario(){const q=$('dFind').value.trim().toLowerCase(),r=Object.keys(S.days).filter(k=>{const d=S.days[k];return (d.diary||d.note||d.swap)&&(!q||[d.diary,d.note,d.swap,long(k)].join(' ').toLowerCase().includes(q))}).sort().reverse();
+ $('dList').innerHTML=r.map(k=>{const d=S.days[k],t=look(k);return `<button class="item" data-day="${k}"><b>${esc(long(k))} ${k.slice(0,4)}</b>${t?` <small>${esc(t.name)}</small>`:''}${d.diary?`<p>${esc(d.diary)}</p>`:''}${d.swap?`<p class="soft">Cambio con ${esc(d.swap)}</p>`:''}${d.note?`<p class="soft">Nota: ${esc(d.note)}</p>`:''}</button>`}).join('')||`<p class="soft">${q?'Nessun risultato.':'Qui trovi tutto quello che scrivi, giorno per giorno. Comincia da oggi.'}</p>`}
+$('dFind').oninput=drawDiario;$('dNew').onclick=()=>openDay(iso(new Date()));
+/* ---------- Assenze ---------- */
+let yr=new Date().getFullYear();
+function drawAssenze(){const ks=Object.keys(S.days).filter(k=>k.startsWith(yr+'-')&&S.days[k].abs).sort(),mx=S.max[yr]||{},f=ks.filter(k=>S.days[k].abs==='ferie').length,m=ks.filter(k=>S.days[k].abs==='malattia').length,p=ks.reduce((a,k)=>a+(S.days[k].abs==='permesso'?+S.days[k].h||0:0),0);
+ $('yName').textContent=yr;const line=(a,v,u,tot)=>`<div><div class="n"><b>${a.name}</b><strong>${num(v)} <span style="font-size:16px">${u}</span></strong></div>${tot?`<div class="bar"><i style="width:${Math.min(100,v/tot*100)}%;background:${a.col}"></i></div><small>${v>tot?`${num(v-tot)} oltre il totale di ${num(tot)}`:`Ne restano ${num(tot-v)} su ${num(tot)}`}</small>`:''}</div>`;
+ $('abs').innerHTML=line(ABS.ferie,f,f===1?'giorno':'giorni',mx.f)+line(ABS.permesso,p,'ore',mx.p)+line(ABS.malattia,m,m===1?'giorno':'giorni');
+ const runs=[];for(const k of ks){const d=S.days[k],l=runs.at(-1);if(l&&d.abs!=='permesso'&&l.a===d.abs&&between(l.to,k))(l.to=k,l.ks.push(k));else runs.push({a:d.abs,from:k,to:k,ks:[k],h:d.h})}
+ $('aList').innerHTML=runs.reverse().map(r=>`<div class="run"><span class="sw" style="background:${ABS[r.a].col}"></span><div><b>${r.from===r.to?short(r.from):`${short(r.from)} – ${short(r.to)}`}</b><br><small>${ABS[r.a].name}, ${r.a==='permesso'?num(r.h||0)+' ore':r.ks.length+(r.ks.length===1?' giorno':' giorni')}</small></div><button data-del="${r.ks.join()}">Togli</button></div>`).join('')||'<p class="soft">Nessuna assenza segnata.</p>';
+ for(const [i,k] of [['maxF','f'],['maxP','p']])if(document.activeElement!==$(i))$(i).value=mx[k]??''}
+// stesso periodo se in mezzo ci sono solo giorni di riposo
+const between=(a,b)=>{for(let d=plus(day(a),1);iso(d)<b;d=plus(d,1))if(!shift(iso(d))?.rest)return false;return true};
+$('yPrev').onclick=()=>{yr--;drawAssenze()};$('yNext').onclick=()=>{yr++;drawAssenze()};
+for(const [i,k] of [['maxF','f'],['maxP','p']])$(i).oninput=e=>{(S.max[yr]??={})[k]=+e.target.value||undefined;save();drawAssenze()};
+$('aList').onclick=e=>{const v=e.target.dataset.del;if(v)edit('Assenza tolta',()=>v.split(',').forEach(k=>put(k,{abs:null,h:null})))};
+$('aKind').onchange=()=>{const p=$('aKind').value==='permesso';$('aToBox').hidden=$('aSkipBox').hidden=p;$('aHBox').hidden=!p};
+$('aForm').onsubmit=e=>{e.preventDefault();const k=$('aKind').value,a=$('aFrom').value,b=k==='permesso'?a:$('aTo').value||a;if(!a)return;if(b<a)return toast('La data finale viene prima di quella iniziale');
+ const ks=[];for(let d=day(a);iso(d)<=b&&ks.length<370;d=plus(d,1)){const s=iso(d);if(k==='permesso'||!$('aSkip').checked||!shift(s)?.rest)ks.push(s)}
+ if(!ks.length)return toast('In quel periodo ci sono solo riposi');yr=+a.slice(0,4);
+ edit(k==='permesso'?'Permesso aggiunto':ks.length===1?'1 giorno aggiunto':ks.length+' giorni aggiunti',()=>ks.forEach(s=>put(s,{abs:k,h:k==='permesso'?+$('aH').value||6:null})));$('aForm').reset();$('aKind').onchange()};
+/* ---------- Impostazioni ---------- */
+const PAL=[['Blu notte','#2b3070'],['Blu','#3d7bff'],['Azzurro','#a9d3f2'],['Turchese','#2fb8a6'],['Verde','#3f9b4b'],['Verde chiaro','#a9dc76'],['Giallo','#ffd23f'],['Arancione','#ff8f4a'],['Rosso','#d93a32'],['Corallo','#f4587a'],['Rosa','#ffb3cf'],['Prugna','#8a2f68'],['Viola','#7d4fd1'],['Lilla','#c9b6f2'],['Marrone','#8a5a3b'],['Sabbia','#e3cfa8'],['Grigio','#c9ccd4'],['Grigio scuro','#6b7280']];
+let cId;const cGet=()=>ABS[cId]||type(cId),cSet=c=>{if(ABS[cId])(S.ac??={})[cId]=c;else type(cId).col=c;save();draw();drawPal()};
+function drawCols(){$('cols').innerHTML=[...S.types.map(t=>[t.id,t]),...Object.entries(ABS)].map(([k,t])=>`<button data-c="${esc(k)}" style="${paint(t)}">${esc(t.name)}</button>`).join('')}
+function drawPal(){const t=cGet();$('colP').textContent=t.name;$('colP').style.cssText=paint(t);$('pal').innerHTML=PAL.map(([n,c])=>`<button data-c="${c}" aria-label="${n}" aria-pressed="${c===t.col}" style="${paint({col:c})}">${c===t.col?'✓':''}</button>`).join('');$('colX').value=t.col}
+$('cols').onclick=e=>{const k=e.target.dataset.c;if(k){cId=k;drawPal();$('colD').showModal()}};
+$('pal').onclick=e=>{const c=e.target.dataset.c;if(c)cSet(c)};$('colX').onchange=e=>cSet(e.target.value);
+$('colR').onclick=()=>{edit('Colori iniziali rimessi',()=>{const o=TYPES();S.types.forEach(t=>{const x=o.find(q=>q.id===t.id);if(x)t.col=x.col});delete S.ac});drawTypes()};
+$('toCol').onclick=()=>{go('altro');$('cols').previousElementSibling.previousElementSibling.scrollIntoView()};
+function drawTypes(){drawFc();drawCols();$('types').innerHTML=S.types.map((t,i)=>`<details><summary><span class="sw" style="background:${t.col}"></span>${esc(t.name)}<small>${t.from&&t.to?`${t.from} – ${t.to}`:'Senza orario'}</small></summary><div data-i="${i}">
+ <div class="row"><div><label for="n${i}">Nome</label><input id="n${i}" data-f="name" value="${esc(t.name)}"></div><div><label for="g${i}">Nome corto</label><input id="g${i}" data-f="tag" maxlength="7" value="${esc(t.tag)}"></div></div>
+ <div class="row"><div><label for="f${i}">Inizio</label><input type="time" id="f${i}" data-f="from" value="${t.from}"></div><div><label for="o${i}">Fine</label><input type="time" id="o${i}" data-f="to" value="${t.to}"></div><div><label for="c${i}">Colore</label><input type="color" id="c${i}" data-f="col" value="${t.col}"></div></div>
+ <label for="s${i}">Sigle nel file, separate da virgola</label><input id="s${i}" data-f="codes" value="${esc(t.codes)}" autocapitalize="characters">
+ <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" data-f="rest" id="r${i}" ${t.rest?'checked':''} style="width:22px;min-height:22px;flex:none">È un giorno di riposo</label>
+ ${/^x/.test(t.id)?'<button class="bad" data-rm>Elimina questo tipo</button>':''}</div></details>`).join('')}
+$('types').onchange=e=>{const b=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!f)return;const v=e.target.type==='checkbox'?(e.target.checked?1:0):e.target.value.trim();if(f==='name'&&!v)return drawTypes();S.types[b.dataset.i][f]=v;save();const i=+b.dataset.i;drawTypes();$('types').children[i].open=true;toast('Salvato')};
+$('types').onclick=e=>{if('rm'in e.target.dataset){const i=e.target.closest('[data-i]').dataset.i;edit('Tipo eliminato',()=>S.types.splice(i,1));drawTypes()}};
+$('fcOn').onchange=e=>{S.fc=e.target.checked?1:0;save();draw()};
+function drawFc(){forecast();$('fcOn').checked=S.fc!==0;$('fcT').textContent=fcP?`La tua sequenza si ripete ogni ${fcP} giorni. Dopo il ${short(fcEnd)} ${fcEnd.slice(0,4)} l'app prevede altri due anni. Nel Mese li riconosci dal solo bordo colorato.`:'Servono abbastanza mesi di turni per riconoscere la sequenza. Con un anno intero di solito bastano.'}
+$('tAdd').onclick=()=>{S.types.push({id:'x'+Date.now(),name:'Nuovo turno',tag:'Nuovo',codes:'',from:'08:00',to:'14:00',col:'#6fae3f'});save();drawTypes();$('types').lastElementChild.open=true;$('n'+(S.types.length-1)).select()};
+const framed=self!==top;$('bSave').hidden=framed;
+$('bSave').onclick=async()=>{const n=`turni-copia-${iso(new Date())}.json`,f=new File([JSON.stringify(S)],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click()};
+$('bCopy').onclick=()=>navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Copiato. Incollalo nelle Note o in un messaggio a te stesso'),()=>toast('Il browser non permette di copiare'));
+$('bLoad').onclick=()=>$('bBox').hidden=!$('bBox').hidden;$('bFile').onclick=()=>$('fJson').click();$('bPaste').onclick=()=>restore($('bText').value);
+$('fJson').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
+const okDay=k=>/^\d{4}-\d\d-\d\d$/.test(k),okObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+function restore(txt){let o;try{o=JSON.parse(txt)}catch(e){return toast('Questa copia non è leggibile')}
+ if(okObj(o)&&o.v===1&&okObj(o.shifts)&&okObj(o.days)&&Array.isArray(o.types)){
+  const n=fresh();for(const k in o.shifts)if(okDay(k))n.shifts[k]=String(o.shifts[k]);
+  for(const k in o.days)if(okDay(k)&&okObj(o.days[k])){const d=o.days[k],x={};for(const f of['t','swap','note','diary'])if(d[f])x[f]=String(d[f]);if(ABS[d.abs])x.abs=d.abs;if(+d.h)x.h=+d.h;n.days[k]=x}
+  if(o.fc===0)n.fc=0;for(const k in ABS)if(/^#[0-9a-f]{6}$/i.test(o.ac?.[k]))(n.ac??={})[k]=o.ac[k];n.types=o.types.filter(okObj).map(t=>({id:String(t.id).replace(/\W/g,''),name:String(t.name||'Turno'),tag:String(t.tag||''),codes:String(t.codes||''),from:/^\d\d:\d\d$/.test(t.from)?t.from:'',to:/^\d\d:\d\d$/.test(t.to)?t.to:'',col:/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#888888',rest:t.rest?1:0}));
+  for(const y in o.max||{})n.max[+y]={f:+o.max[y]?.f||undefined,p:+o.max[y]?.p||undefined};
+  if(!n.types.length)n.types=TYPES();edit('Copia ripristinata',()=>S=n)}
+ else if(okObj(o)&&(okObj(o.base)||okObj(o.pdf)||okObj(o.overrides))){const c=q=>Object.fromEntries(Object.entries(q||{}).filter(([k,v])=>okDay(k)&&type(v)));edit('Turni della vecchia app importati',()=>{if(S.demo)S=fresh();fromOld({base:c(o.base),pdf:c(o.pdf),overrides:c(o.overrides)})})}
+ else return toast('Questa non è una copia dell\'app');$('bText').value='';$('bBox').hidden=true;drawTypes()}
+let sure;$('wipe').onclick=()=>{if(!sure){$('wipe').textContent='Tocca ancora per confermare';sure=setTimeout(()=>{sure=0;$('wipe').textContent='Cancella tutti i dati'},4000);return}clearTimeout(sure);sure=0;$('wipe').textContent='Cancella tutti i dati';edit('Dati cancellati',()=>S=fresh());drawTypes()};
+/* ---------- Esempio ---------- */
+$('demoOn').onclick=()=>{const c='t1 t1 t1 t1 tnl tr t4 t4 t4 t4 tr t3 t3 t3 t3 tr tf tf tf tf tr t2 t2 t2 t2 tr'.split(' '),a=plus(new Date(),-30);S=fresh();S.demo=1;for(let i=0;i<150;i++)S.shifts[iso(plus(a,i))]=c[i%c.length];const n=new Date();put(iso(plus(n,-1)),{diary:'Giro di controllo, sostituito il filtro della linea 2.'});put(iso(plus(n,3)),{note:'Visita medica aziendale alle 10',swap:'Marco'});save();draw()};
+$('demoOff').onclick=()=>{S=fresh();save();draw()};
+/* ---------- Lettura del PDF ---------- */
+const libs={},script=u=>libs[u]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete libs[u];no(Error('rete'))};document.head.append(e)});
+const NP='https://cdn.jsdelivr.net/npm/',PJ=NP+'pdfjs-dist@3.11.174/legacy/build/';
+document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>$('fPdf').click());document.querySelectorAll('[data-paste]').forEach(b=>b.onclick=()=>paste());
+$('fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readFile(f)};
+const B=$('impB'),panel=t=>{$('impT').textContent=t;B.onclick=B.onchange=null;if(!$('imp').open)$('imp').showModal();$('imp').scrollTop=0};
+function fail(m,sample){panel('Non riesco a leggerlo');B.innerHTML=`<p>${m}</p>${sample?`<p class="soft" style="font-size:14px;overflow-wrap:anywhere">${esc(sample.slice(0,500))}</p>`:''}<div class="row"><button class="go" id="again">Scegli un altro file</button><button id="again2">Incolla il testo</button></div>`;$('again').onclick=()=>$('fPdf').click();$('again2').onclick=()=>paste()}
+function paste(){panel('Incolla i turni');B.innerHTML='<label for="pT">Una riga per giorno, con data e turno</label><textarea id="pT" style="min-height:180px" placeholder="01-01-2027 4&#10;02-01-2027 R"></textarea><p style="margin-top:10px"><small>Hai solo una foto? Aprila in Foto, tieni premuto sul testo, copialo e incollalo qui.</small></p><button class="go" id="pGo" style="width:100%">Leggi i turni</button>';$('pGo').onclick=()=>finish(fromText($('pT').value))}
+function finish(pages){const r=parse(pages);Object.keys(r).length?review(r):fail('Non ho trovato date con un turno accanto. Questo è l\'inizio di quello che ho letto:',pages.flat().map(x=>x.s).join(' '))}
+// ogni cella diventa un pezzo di testo con posizione, come in un PDF
+const fromRows=R=>[R.flatMap((c,y)=>c.map((v,x)=>({s:String(v??'').normalize('NFC').trim(),x:x*100,y:-y*10,w:60})).filter(i=>i.s))];
+function decode(buf){const b=new Uint8Array(buf),d=(e,o)=>new TextDecoder(e,o).decode(b);if(b[0]===255&&b[1]===254)return d('utf-16le');if(b[0]===254&&b[1]===255)return d('utf-16be');
+ let z=0;const n=Math.min(b.length,400);for(let i=1;i<n;i+=2)if(!b[i])z++;if(z>n/5)return d('utf-16le');try{return d('utf-8',{fatal:true})}catch(e){return d('windows-1252')}}
+function fromText(t){const L=t.replace(/^\ufeff/,'').split(/\r\n|\r|\n/).filter(x=>x.trim()),sep=['\t',';','|',','].find(c=>L.filter(l=>l.includes(c)).length>L.length*.6);
+ return sep?fromRows(L.map(l=>l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,'$1')))):[L.map((l,y)=>({s:l.normalize('NFC'),x:0,y:-y*10,w:l.length*6}))]}
+const fromHtml=h=>{const d=new DOMParser().parseFromString(h,'text/html'),R=[];d.querySelectorAll('tr,p,li,h1,h2,h3').forEach(e=>{if(e.tagName==='TR')R.push([...e.cells].map(c=>c.textContent));else if(!e.closest('tr'))R.push([e.textContent])});return R.length?fromRows(R):fromText(d.body.textContent)};
+function fromIcs(t){t=t.replace(/\r?\n[ \t]/g,'');const o={};for(const e of t.split('BEGIN:VEVENT').slice(1)){const d=e.match(/DTSTART[^:\n]*:(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/),m=e.match(/SUMMARY[^:\n]*:([^\r\n]+)/);if(!d||!m)continue;let k=`${d[1]}-${d[2]}-${d[3]}`;if(d[7])k=iso(new Date(`${k}T${d[4]}:${d[5]}:00Z`));const w=m[1].toUpperCase().trim();o[k]=(code(w)?w:w.split(/[^A-Z0-9ÀÈÉÌÒÙ]+/).find(code))||w.slice(0,30)}return o}
+async function readFile(f){const x=(f.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()||'';panel('Leggo il file');B.innerHTML='<p>Un momento…</p>';
+ try{const buf=await f.arrayBuffer(),b=new Uint8Array(buf),head=new TextDecoder('latin1').decode(buf.slice(0,1024)),zip=head.startsWith('PK'),ole=b[0]===0xd0&&b[1]===0xcf;
+  if(!b.length)return fail('Il file è vuoto.');
+  if(/^image\//.test(f.type)||/^(jpe?g|png|heic|webp)$/.test(x))return fail('Le foto non si leggono direttamente. Aprila in Foto, tieni premuto sul testo, copialo e poi tocca "Incolla il testo".');
+  if(head.includes('%PDF')){await script(PJ+'pdf.min.js');await script(PJ+'pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';const doc=await pdfjsLib.getDocument({data:buf}).promise,pages=[];
+   for(let i=1;i<=doc.numPages;i++){B.innerHTML=`<p>Pagina ${i} di ${doc.numPages}</p>`;const c=await(await doc.getPage(i)).getTextContent();pages.push(c.items.filter(x=>x.str.trim()).map(x=>({s:x.str,x:x.transform[4],y:x.transform[5],w:x.width})))}
+   return pages.flat().length?finish(pages):fail('È una scansione, cioè una foto dei turni: dentro non c\'è testo da leggere. Chiedi il file originale oppure copia il testo e incollalo.')}
+  if(zip&&/^(docx|docm)$/.test(x)){await script(NP+'mammoth@1.6.0/mammoth.browser.min.js');return finish(fromHtml((await mammoth.convertToHtml({arrayBuffer:buf})).value))}
+  if(/^(doc|pages|rtf)$/.test(x))return fail('Questo formato non è supportato. Salva il documento come PDF o .docx e riprova.');
+  if(zip||ole){await script(NP+'xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.read(b,{cellNF:true}),pages=[];
+   for(const n of wb.SheetNames){const w=wb.Sheets[n];if(!w['!ref'])continue;const g=XLSX.utils.decode_range(w['!ref']),R=[[n]];for(let i=g.s.r;i<=Math.min(g.e.r,5000);i++){const q=[];for(let c=g.s.c;c<=Math.min(g.e.c,400);c++){const l=w[XLSX.utils.encode_cell({r:i,c})];let v=l?.v;if(l?.t==='n'&&l.z&&XLSX.SSF.is_date(l.z)&&v>366){const d=XLSX.SSF.parse_date_code(v,{date1904:!!wb.Workbook?.WBProps?.date1904});v=/^d+$/i.test(l.z)?d.d:/^\W*m+\W*y*\W*$/i.test(l.z)?`${MN[d.m-1]} ${d.y}`:`${p2(d.d)}-${p2(d.m)}-${d.y}`}q.push(v)}R.push(q)}pages.push(...fromRows(R))}
+   return finish(pages)}
+  const t=decode(buf);if(t.includes('BEGIN:VCALENDAR')){const o=fromIcs(t);return Object.keys(o).length?review({'':o}):fail('Il calendario non contiene eventi.')}
+  if(/^\s*\{/.test(t)){$('imp').close();return restore(t)}
+  if(/<(table|html|body)\b/i.test(t))return finish(fromHtml(t));if(t.includes('\0'))return fail('Non conosco questo formato. Prova con PDF, Excel, CSV, Word o testo.');
+  finish(fromText(t))}catch(e){fail(e.message==='rete'?'Per leggere questo formato serve internet. Controlla la connessione e riprova.':e.name==='PasswordException'||/password|encrypt/i.test(e.message)?'Il file è protetto da password.':'Qualcosa si è bloccato durante la lettura. Fai uno screenshot di questa schermata e mandalo a chi segue l\'app.',`${f.name} · ${f.type||'tipo sconosciuto'} · ${Math.round(f.size/1024)} KB · ${e.name}: ${e.message}`)}}
+// Restituisce {persona:{data:sigla}}. Con un PDF di una sola persona la chiave è ''.
+function parse(pages){
+ const M=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mre=new RegExp('\\b('+M.join('|')+')[a-z]*\\.?\\s+(?:del\\s+)?(20\\d\\d)\\b','i');
+ const rows=pages.map(p=>{const r=[];for(const i of [...p].sort((a,b)=>b.y-a.y||a.x-b.x)){const l=r.find(q=>Math.abs(q.y-i.y)<3);l?l.i.push(i):r.push({y:i.y,i:[i]})}
+  return r.map(q=>{q.i.sort((a,b)=>a.x-b.x);return{text:q.i.map(i=>i.s).join(' '),tok:q.i.flatMap(i=>{const n=i.s.length||1;return[...i.s.matchAll(/\S+/g)].map(m=>({s:m[0],x:i.x+i.w*(m.index+m[0].length/2)/n}))})}})});
+ const re=/(?:^|[^\d])(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d\d|\d\d)\s+(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì']*\.?\s+|[LMGVSD]\s+(?=[A-Z0-9]{1,12}(?![\w\-\/.])))?([A-Z0-9]{1,12})(?![\w\-\/.])/gi;
+ const list=t=>{const o={};t=t.replace(/(20\d\d)-(\d\d)-(\d\d)/g,'$3-$2-$1').replace(new RegExp('(\\d{1,2})\\s+('+M.join('|')+')[a-z]*\\.?\\s+(20\\d\\d)','gi'),(_,d,m,y)=>`${d}-${M.indexOf(m.toLowerCase())+1}-${y}`);
+  for(const m of t.matchAll(re)){const d=+m[1],mo=+m[2],y=m[3].length===2?2000+ +m[3]:+m[3],x=new Date(y,mo-1,d);if(x.getMonth()===mo-1&&x.getDate()===d)o[iso(x)]=m[4].toUpperCase()}return o};
+ const known=o=>Object.values(o).filter(c=>code(c)).length;
+ const a=list(rows.flat().map(r=>r.text).join('\n')),b=list(pages.map(p=>p.map(i=>i.s).join(' ')).join('\n')),best=known(a)>=known(b)?a:b;
+ // tabella: riga con i giorni 1..31 e sotto una riga per persona
+ const yy=+(rows.flat().map(r=>r.text).join(' ').match(/\b(20\d\d)\b/)||[])[1],full=new RegExp('\\b('+MN.join('|')+')\\b','i');const ppl={};let mm=null;for(const p of rows){let head=null;for(const r of p){const m=r.text.match(mre);if(m)mm=[+m[2],M.indexOf(m[1].toLowerCase())];else if(yy){const q=r.text.match(full);if(q)mm=[yy,M.indexOf(q[1].slice(0,3).toLowerCase())]}
+  const dt=r.tok.map(t=>({x:t.x,m:t.s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d\d|\d\d)$/)})).filter(t=>t.m);if(dt.length>=5&&dt.length>=r.tok.length*.6){head=dt.map(t=>({x:t.x,k:`${t.m[3].length===2?'20'+t.m[3]:t.m[3]}-${p2(t.m[2])}-${p2(t.m[1])}`}));continue}
+  const n=r.tok.filter(t=>/^\d{1,2}$/.test(t.s)&&+t.s>=1&&+t.s<=31);let up=n.length>=15;for(let i=1;up&&i<n.length;i++)if(+n[i].s!==+n[i-1].s+1)up=false;
+  if(up){head=n;continue}if(!head||!mm&&!head[0].k)continue;
+  const gap=(head.at(-1).x-head[0].x)/(head.length-1),cells=r.tok.filter(t=>t.x>head[0].x-gap*.6),name=r.tok.filter(t=>t.x<=head[0].x-gap*.6).map(t=>t.s).join(' ').trim();
+  const o={};for(const t of cells){const h=head.reduce((q,z)=>Math.abs(z.x-t.x)<Math.abs(q.x-t.x)?z:q);if(Math.abs(h.x-t.x)<gap*.6&&h.k)o[h.k]=t.s.toUpperCase();else if(Math.abs(h.x-t.x)<gap*.6&&+h.s<=new Date(mm[0],mm[1]+1,0).getDate())o[iso(new Date(mm[0],mm[1],+h.s))]=t.s.toUpperCase()}
+  if(Object.keys(o).length>=head.length*.4&&known(o)>=Object.keys(o).length*.3)Object.assign(ppl[name]??={},o)}}
+ const t=Object.keys(ppl);return t.length&&Math.max(...t.map(k=>known(ppl[k])))>known(best)?ppl:Object.keys(best).length?{'':best}:{}}
+const code=c=>S.types.find(t=>t.codes.toUpperCase().split(/[,;\s]+/).includes(c)||t.name.toUpperCase()===c);
+function review(all,who,map={}){const names=Object.keys(all);panel('Controlla i turni');
+ if(who==null){if(names.length===1)who=names[0];else{$('impT').textContent='Chi sei?';B.innerHTML='<p>Nel file ci sono più persone. Scegli il tuo nome.</p>'+names.map((n,i)=>`<button class="item" data-n="${i}"><b>${esc(n||'Riga senza nome')}</b></button>`).join('');B.onclick=e=>{const b=e.target.closest('[data-n]');if(b){B.onclick=null;review(all,names[b.dataset.n])}};return}}
+ const raw=all[who],res={},unk={};for(const k in raw){const t=map[raw[k]]?type(map[raw[k]]):code(raw[k]);t?res[k]=t.id:(unk[raw[k]]??=[]).push(k)}
+ const ks=Object.keys(res).sort(),u=Object.keys(unk);let miss=0;if(ks.length)for(let d=day(ks[0]);iso(d)<ks.at(-1);d=plus(d,1))if(!res[iso(d)])miss++;
+ const hand=S.demo?[]:ks.filter(k=>D(k).t&&D(k).t!==res[k]);
+ const months=[...new Set(ks.map(k=>k.slice(0,7)))];
+ B.innerHTML=`${ks.length?`<p><b style="font-size:20px">${ks.length} turni</b><br>dal ${short(ks[0])} ${ks[0].slice(0,4)} al ${short(ks.at(-1))} ${ks.at(-1).slice(0,4)}</p>`:'<p>Ho trovato le date, ma non conosco le sigle.</p>'}
+ ${u.length?`<div class="warn"><b>Sigle che non conosco.</b> Dimmi a cosa corrispondono, le ricorderò.</div>${u.slice(0,20).map((c,i)=>`<div class="row" style="margin-bottom:8px"><span><b>${esc(c)}</b> <small>${unk[c].length===1?'1 giorno':unk[c].length+' giorni'}</small></span><select data-c="${esc(c)}" id="u${i}" aria-label="Significato di ${esc(c)}"><option value="">Ignora</option>${S.types.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>`).join('')}`:''}
+ ${miss?`<div class="warn">${miss===1?'Manca 1 giorno':`Mancano ${miss} giorni`} in mezzo al periodo. Se dovrebbero esserci, confronta con il file.</div>`:''}
+ ${hand.length?`<label class="warn" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="impH" style="width:22px;min-height:22px;flex:none"><span>${hand.length===1?`Il ${short(hand[0])} hai messo a mano ${esc(type(D(hand[0]).t)?.name)}. Usa invece il turno del file`:`Hai cambiato a mano ${hand.length} giorni. Usa invece i turni del file`}</span></label>`:''}
+ ${ks.length?`<button class="go" id="impGo" style="width:100%;margin:6px 0 4px">Salva questi turni</button>`:''}
+ ${months.map((m,i)=>{const [y,q]=m.split('-').map(Number),a=new Date(y,q-1,1),n=new Date(y,q,0).getDate();let h='<span></span>'.repeat((a.getDay()+6)%7);for(let d=1;d<=n;d++){const t=type(res[`${m}-${p2(d)}`]);h+=`<span style="${paint(t)}">${d}</span>`}return `<details ${i<2?'open':''}><summary>${MN[q-1]} ${y}</summary><div class="pv">${h}</div></details>`}).join('')}
+ ${ks.length?`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:14px">${S.types.filter(t=>Object.values(res).includes(t.id)).map(t=>`<span style="display:flex;gap:7px;align-items:center"><span class="sw" style="background:${t.col}"></span>${esc(t.name)}</span>`).join('')}</div>`:''}`;
+ B.onchange=e=>{const c=e.target.dataset.c;if(c&&e.target.value){map[c]=e.target.value;review(all,who,map)}};
+ if($('impGo'))$('impGo').onclick=()=>{const over=$('impH')?.checked;$('imp').close();const n=ks.length;edit(n+' turni salvati',()=>{if(S.demo){const t=S.types;S=fresh();S.types=t}for(const c in map){const t=type(map[c]);t.codes=(t.codes?t.codes+', ':'')+c}for(const k in S.shifts)if(k>=ks[0]&&k<=ks.at(-1))delete S.shifts[k];Object.assign(S.shifts,res);if(over)hand.forEach(k=>put(k,{t:null}))});
+  const now=iso(new Date()),k=ks.find(x=>x>=now)||ks[0];mo=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);go('mese');drawTypes()}}
+/* ---------- Navigazione ---------- */
+const V=[['oggi','Oggi','<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M19 5l-1.700 1.700M6.700 17.300 5 19"/>'],['mese','Mese','<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500V7M16 2.500V7"/>'],['diario','Diario','<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6"/>'],['assenze','Assenze','<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v7a2 2 0 0 0 4 0"/>'],['altro','Altro','<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>']];
+let view='oggi';$('nav').innerHTML=V.map(([k,n,s])=>`<button data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${n}</button>`).join('');
+let inT;function draw(){if(view==='altro'&&!inT){inT=1;drawTypes();inT=0}for(const k in ABS)ABS[k].col=S.ac?.[k]||ABS0[k];forecast();({oggi:drawOggi,mese:drawMese,diario:drawDiario,assenze:drawAssenze,altro(){}})[view]();$('demo').hidden=!S.demo;for(const b of $('nav').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+function go(v){view=v;for(const [k] of V)$('v-'+k).hidden=k!==v;if(v==='altro')drawTypes();draw();scrollTo(0,0)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+$('mPrev').onclick=()=>{mo=new Date(mo.getFullYear(),mo.getMonth()-1,1);drawMese()};$('mNext').onclick=()=>{mo=new Date(mo.getFullYear(),mo.getMonth()+1,1);drawMese()};$('mNow').onclick=()=>{const n=new Date();mo=new Date(n.getFullYear(),n.getMonth(),1);drawMese()};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)openDay(b.dataset.day)});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>document.body.append($('toast'))));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});setInterval(()=>{if(view==='oggi')draw()},60000);
+window.claude?.hot?.snapshot(()=>({view}));const boot=d=>go(V.some(v=>v[0]===d?.view)?d.view:'oggi');window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
+if(!framed&&location.protocol==='https:'){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
+window.__parse=parse;
+}
+</script>
+</body>
+</html>
